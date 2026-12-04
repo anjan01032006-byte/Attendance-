@@ -5,17 +5,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -o attendance_app.zip
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: subosito/flutter-action@v2
         with: { channel: stable }
-      - name: Create android scaffold
+      - name: Prepare
         run: |
+          exec > >(tee -a all.log) 2>&1
+          unzip -o attendance_app.zip
           flutter create app --platforms=android --project-name attendance
           cp -r src/lib app/
           cp src/pubspec.yaml app/pubspec.yaml
-          cp src/MainActivity.kt app/android/app/src/main/kotlin/com/example/attendance/MainActivity.kt
+          K=$(find app/android/app/src/main -name 'MainActivity.*' | head -1)
+          P=$(grep -m1 '^package' "$K")
+          rm -f "$K"
+          cp src/MainActivity.kt "$(dirname "$K")/MainActivity.kt"
+          sed -i "1s/.*/$P/" "$(dirname "$K")/MainActivity.kt"
           M=app/android/app/src/main/AndroidManifest.xml
           sed -i '/<application/i <uses-permission android:name="android.permission.INTERNET"/><uses-permission android:name="android.permission.BLUETOOTH_SCAN"/><uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE"/><uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/><uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/><uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/><uses-permission android:name="android.permission.CAMERA"/>' $M
           if [ -f app/android/app/build.gradle.kts ]; then
@@ -25,7 +30,15 @@ jobs:
           fi
       - name: Build
         working-directory: app
-        run: flutter pub get && flutter build apk --release
+        run: |
+          exec > >(tee -a ../all.log) 2>&1
+          flutter pub get
+          flutter build apk --release
+      - name: Show errors
+        if: failure()
+        run: |
+          sleep 2
+          echo "::error::$(grep -iE 'error|exception|failed|cannot|no such|went wrong' all.log | tail -25 | sed ':a;N;$!ba;s/\n/%0A/g')"
       - uses: actions/upload-artifact@v4
         with:
           name: attendance-apk
