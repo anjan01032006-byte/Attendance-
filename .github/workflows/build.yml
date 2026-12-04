@@ -5,6 +5,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: subosito/flutter-action@v2
@@ -12,7 +13,9 @@ jobs:
       - name: Prepare
         run: |
           exec > >(tee -a all.log) 2>&1
-          unzip -o attendance_app.zip
+          Z=$(git log --diff-filter=AM --name-only --pretty=format: -- '*.zip' | grep . | head -1)
+          echo "Using zip: $Z"
+          unzip -o "$Z"
           flutter create app --platforms=android --project-name attendance
           cp -r src/lib app/
           cp src/pubspec.yaml app/pubspec.yaml
