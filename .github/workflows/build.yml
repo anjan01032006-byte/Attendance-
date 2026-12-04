@@ -36,7 +36,7 @@ jobs:
         run: |
           exec > >(tee -a ../all.log) 2>&1
           flutter pub get
-          flutter build apk --release
+          flutter build apk --release --no-shrink
       - name: Show errors
         if: failure()
         run: |
