@@ -15,6 +15,7 @@ jobs:
           flutter create app --platforms=android --project-name attendance
           cp -r src/lib app/
           cp src/pubspec.yaml app/pubspec.yaml
+          cp src/MainActivity.kt app/android/app/src/main/kotlin/com/example/attendance/MainActivity.kt
           M=app/android/app/src/main/AndroidManifest.xml
           sed -i '/<application/i <uses-permission android:name="android.permission.INTERNET"/><uses-permission android:name="android.permission.BLUETOOTH_SCAN"/><uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE"/><uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/><uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/><uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/><uses-permission android:name="android.permission.CAMERA"/>' $M
           if [ -f app/android/app/build.gradle.kts ]; then
