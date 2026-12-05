@@ -28,8 +28,12 @@ jobs:
           sed -i '/<application/i <uses-permission android:name="android.permission.INTERNET"/><uses-permission android:name="android.permission.BLUETOOTH_SCAN"/><uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE"/><uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/><uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/><uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/><uses-permission android:name="android.permission.CAMERA"/>' $M
           if [ -f app/android/app/build.gradle.kts ]; then
             sed -i '/^android {/a\    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }' app/android/app/build.gradle.kts
+            sed -i '/signingConfig = signingConfigs.getByName("debug")/a\            isMinifyEnabled = false\n            isShrinkResources = false' app/android/app/build.gradle.kts
+            printf '\ndependencies {\n    implementation("com.google.mlkit:face-detection:16.1.5")\n}\n' >> app/android/app/build.gradle.kts
           else
             sed -i '/^android {/a\    lint {\n        checkReleaseBuilds false\n        abortOnError false\n    }' app/android/app/build.gradle
+            sed -i '/signingConfig signingConfigs.debug/a\            minifyEnabled false\n            shrinkResources false' app/android/app/build.gradle
+            printf "\ndependencies {\n    implementation 'com.google.mlkit:face-detection:16.1.5'\n}\n" >> app/android/app/build.gradle
           fi
       - name: Build
         working-directory: app
