@@ -24,16 +24,28 @@ jobs:
           rm -f "$K"
           cp src/MainActivity.kt "$(dirname "$K")/MainActivity.kt"
           sed -i "1s/.*/$P/" "$(dirname "$K")/MainActivity.kt"
+          if [ -f src/model.tflite ]; then
+            mkdir -p app/android/app/src/main/assets
+            cp src/model.tflite app/android/app/src/main/assets/model.tflite
+          fi
+          if grep -q 'tflite' src/MainActivity.kt && [ ! -f app/android/app/src/main/assets/model.tflite ]; then
+            mkdir -p app/android/app/src/main/assets /tmp/m
+            curl -fL -o /tmp/m.zip "https://qaihub-public-assets.s3.us-west-2.amazonaws.com/qai-hub-models/models/mobile_facenet/releases/v0.67.0/mobile_facenet-tflite-float.zip"
+            unzip -o /tmp/m.zip -d /tmp/m
+            find /tmp/m -type f
+            cp "$(find /tmp/m -name '*.tflite' | head -1)" app/android/app/src/main/assets/model.tflite
+            ls -la app/android/app/src/main/assets
+          fi
           M=app/android/app/src/main/AndroidManifest.xml
           sed -i '/<application/i <uses-permission android:name="android.permission.INTERNET"/><uses-permission android:name="android.permission.BLUETOOTH_SCAN"/><uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE"/><uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/><uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/><uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/><uses-permission android:name="android.permission.CAMERA"/>' $M
           if [ -f app/android/app/build.gradle.kts ]; then
             sed -i '/^android {/a\    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }' app/android/app/build.gradle.kts
             sed -i '/signingConfig = signingConfigs.getByName("debug")/a\            isMinifyEnabled = false\n            isShrinkResources = false' app/android/app/build.gradle.kts
-            printf '\ndependencies {\n    implementation("com.google.mlkit:face-detection:16.1.5")\n}\n' >> app/android/app/build.gradle.kts
+            printf '\ndependencies {\n    implementation("com.google.mlkit:face-detection:16.1.5")\n    implementation("org.tensorflow:tensorflow-lite:2.16.1")\n}\n' >> app/android/app/build.gradle.kts
           else
             sed -i '/^android {/a\    lint {\n        checkReleaseBuilds false\n        abortOnError false\n    }' app/android/app/build.gradle
             sed -i '/signingConfig signingConfigs.debug/a\            minifyEnabled false\n            shrinkResources false' app/android/app/build.gradle
-            printf "\ndependencies {\n    implementation 'com.google.mlkit:face-detection:16.1.5'\n}\n" >> app/android/app/build.gradle
+            printf "\ndependencies {\n    implementation 'com.google.mlkit:face-detection:16.1.5'\n    implementation 'org.tensorflow:tensorflow-lite:2.16.1'\n}\n" >> app/android/app/build.gradle
           fi
       - name: Build
         working-directory: app
